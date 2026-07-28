@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scientific Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --panel: #23272b;
+    --panel-dark: #1a1d20;
+    --panel-edge: #0e1012;
+    --lcd-bg: #b9c9a6;
+    --lcd-bg-dark: #a6b992;
+    --lcd-ink: #1e2b1a;
+    --lcd-glow: rgba(60,90,40,.25);
+    --key-fn: #3a4046;
+    --key-fn-text: #d8dee3;
+    --key-num: #e7e3d8;
+    --key-num-text: #21201c;
+    --key-op: #b5673a;
+    --key-op-text: #fff6ee;
+    --accent: #d97a3f;
+    --screw: #14161a;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: radial-gradient(ellipse at top, #2b2f33, #121416 70%);
+    font-family:'Inter', sans-serif;
+    padding: 24px;
+  }
+
+  .device{
+    width: 380px;
+    max-width: 100%;
+    background: linear-gradient(160deg, var(--panel), var(--panel-dark));
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow:
+      0 30px 60px rgba(0,0,0,.55),
+      inset 0 1px 0 rgba(255,255,255,.06),
+      inset 0 -2px 4px rgba(0,0,0,.5);
+    position: relative;
+    border: 1px solid var(--panel-edge);
+  }
+
+  .brand{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding: 2px 6px 14px;
+  }
+  .brand-name{
+    font-family:'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color:#9aa1a8;
+    text-transform: uppercase;
+  }
+  .mode-switch{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-family:'Space Mono', monospace;
+    font-size:10px;
+    letter-spacing:1px;
+    color:#9aa1a8;
+  }
+  .toggle{
+    width:38px; height:18px;
+    background: var(--screw);
+    border-radius: 10px;
+    position:relative;
+    cursor:pointer;
+    border: 1px solid #000;
+    box-shadow: inset 0 2px 3px rgba(0,0,0,.6);
+  }
+  .toggle::after{
+    content:'';
+    position:absolute;
+    top:2px; left:2px;
+    width:12px; height:12px;
+    border-radius:50%;
+    background: linear-gradient(160deg,#e8b489,var(--accent));
+    transition: transform .18s ease;
+    box-shadow: 0 1px 2px rgba(0,0,0,.5);
+  }
+  .toggle.rad::after{ transform: translateX(20px); }
+
+  .screen-well{
+    background: var(--panel-edge);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,.7);
+    margin-bottom: 16px;
+  }
+
+  .lcd{
+    background: linear-gradient(180deg, var(--lcd-bg), var(--lcd-bg-dark));
+    border-radius: 6px;
+    padding: 14px 16px 12px;
+    box-shadow: inset 0 2px 6px var(--lcd-glow);
+    position: relative;
+    overflow:hidden;
+  }
+  .lcd::before{
+    content:'';
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(
+      0deg, rgba(0,0,0,.035) 0px, rgba(0,0,0,.035) 1px, transparent 1px, transparent 3px
+    );
+    pointer-events:none;
+  }
+  .lcd-expr{
+    font-family:'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--lcd-ink);
+    opacity:.65;
+    min-height: 16px;
+    text-align:right;
+    letter-spacing: .5px;
+    word-break: break-all;
+  }
+  .lcd-main{
+    font-family:'Space Mono', monospace;
+    font-size: 34px;
+    color: var(--lcd-ink);
+    text-align:right;
+    letter-spacing: 1px;
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lcd-main::-webkit-scrollbar{ display:none; }
+
+  .keys{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  button{
+    border:none;
+    font-family:'Space Mono', monospace;
+    font-size: 14px;
+    border-radius: 9px;
+    padding: 12px 0;
+    cursor:pointer;
+    transition: transform .05s ease, filter .12s ease;
+    user-select:none;
+  }
+  button:active{ transform: translateY(1px) scale(.97); filter: brightness(.92); }
+
+  .fn{ background: var(--key-fn); color: var(--key-fn-text); font-size:12.5px; }
+  .num{ background: linear-gradient(180deg,#f2efe6,var(--key-num)); color: var(--key-num-text); font-weight:700; }
+  .op{ background: linear-gradient(180deg,#c97a49,var(--key-op)); color: var(--key-op-text); font-weight:700; }
+  .wide{ grid-column: span 2; }
+  .accent-text{ color: var(--accent); }
+
+  .footer-label{
+    text-align:center;
+    margin-top: 14px;
+    font-family:'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #6b7176;
+  }
+
+  @media (max-width:420px){
+    .lcd-main{ font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="brand">
+    <div class="brand-name">MODEL&nbsp;X-77 &middot; SCI</div>
+    <div class="mode-switch">
+      <span id="modeLabel">DEG</span>
+      <div class="toggle" id="modeToggle"></div>
+    </div>
+  </div>
+
+  <div class="screen-well">
+    <div class="lcd">
+      <div class="lcd-expr" id="expr">&nbsp;</div>
+      <div class="lcd-main" id="display">0</div>
+    </div>
+  </div>
+
+  <div class="keys">
+    <button class="fn" data-act="clear">AC</button>
+    <button class="fn" data-act="back">⌫</button>
+    <button class="fn" data-act="paren">( )</button>
+    <button class="fn" data-act="pct">%</button>
+    <button class="op" data-act="div">÷</button>
+
+    <button class="fn" data-act="sin">sin</button>
+    <button class="fn" data-act="cos">cos</button>
+    <button class="fn" data-act="tan">tan</button>
+    <button class="fn" data-act="pow">xʸ</button>
+    <button class="op" data-act="mul">×</button>
+
+    <button class="num" data-act="7">7</button>
+    <button class="num" data-act="8">8</button>
+    <button class="num" data-act="9">9</button>
+    <button class="fn" data-act="sqrt">√x</button>
+    <button class="op" data-act="sub">−</button>
+
+    <button class="num" data-act="4">4</button>
+    <button class="num" data-act="5">5</button>
+    <button class="num" data-act="6">6</button>
+    <button class="fn" data-act="ln">ln</button>
+    <button class="op" data-act="add">+</button>
+
+    <button class="num" data-act="1">1</button>
+    <button class="num" data-act="2">2</button>
+    <button class="num" data-act="3">3</button>
+    <button class="fn" data-act="log">log</button>
+    <button class="fn" data-act="fact">n!</button>
+
+    <button class="num wide" data-act="0">0</button>
+    <button class="num" data-act="dot">.</button>
+    <button class="fn accent-text" data-act="pi">π</button>
+    <button class="op" data-act="equals">=</button>
+  </div>
+
+  <div class="footer-label">RECKONER SERIES · SCIENTIFIC</div>
+</div>
+
+<script>
+  const display = document.getElementById('display');
+  const exprEl = document.getElementById('expr');
+  const modeToggle = document.getElementById('modeToggle');
+  const modeLabel = document.getElementById('modeLabel');
+
+  let expr = '';      // the raw expression being built (uses JS-friendly tokens internally is avoided; we keep symbolic and convert at eval time)
+  let isRad = false;
+  let justEvaluated = false;
+
+  modeToggle.addEventListener('click', () => {
+    isRad = !isRad;
+    modeToggle.classList.toggle('rad', isRad);
+    modeLabel.textContent = isRad ? 'RAD' : 'DEG';
+  });
+
+  function render(){
+    display.textContent = expr === '' ? '0' : expr;
+    exprEl.textContent = '\u00A0';
+  }
+
+  function factorial(n){
+    if (n < 0 || Math.floor(n) !== n) return NaN;
+    let r = 1;
+    for (let i = 2; i <= n; i++) r *= i;
+    return r;
+  }
+
+  // Convert the display expression into a JS-evaluable string
+  function toEvalString(s){
+    let out = '';
+    let i = 0;
+    while (i < s.length) {
+      const rest = s.slice(i);
+      if (rest.startsWith('sin(')) { out += 'Math.sin(' + (isRad ? '' : 'Math.PI/180*'); i += 4; continue; }
+      if (rest.startsWith('cos(')) { out += 'Math.cos(' + (isRad ? '' : 'Math.PI/180*'); i += 4; continue; }
+      if (rest.startsWith('tan(')) { out += 'Math.tan(' + (isRad ? '' : 'Math.PI/180*'); i += 4; continue; }
+      if (rest.startsWith('ln(')) { out += 'Math.log('; i += 3; continue; }
+      if (rest.startsWith('log(')) { out += 'Math.log10('; i += 4; continue; }
+      if (rest.startsWith('sqrt(')) { out += 'Math.sqrt('; i += 5; continue; }
+      if (rest.startsWith('π')) { out += 'Math.PI'; i += 1; continue; }
+      if (rest.startsWith('^')) { out += '**'; i += 1; continue; }
+      if (rest.startsWith('×')) { out += '*'; i += 1; continue; }
+      if (rest.startsWith('÷')) { out += '/'; i += 1; continue; }
+      if (rest.startsWith('−')) { out += '-'; i += 1; continue; }
+      if (rest.startsWith('%')) { out += '/100'; i += 1; continue; }
+      // factorial: number! -> factorial(number)
+      if (rest.startsWith('!')) { out += ')'; i += 1; continue; }
+      out += s[i];
+      i++;
+    }
+    return out;
+  }
+
+  function needsFactorialWrap(s){
+    // wrap the number immediately before each ! with factorial(...)
+    return s.replace(/([0-9.]+)!/g, 'factorial($1)');
+  }
+
+  document.querySelectorAll('button[data-act]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.act;
+
+      if (justEvaluated && !['equals','clear','back'].includes(act) && !/^[0-9]$/.test(act)) {
+        // continue building on result for operators
+      }
+      if (justEvaluated && /^[0-9]$/.test(act)) {
+        expr = ''; justEvaluated = false;
+      }
+
+      switch(act){
+        case 'clear': expr = ''; justEvaluated = false; break;
+        case 'back': expr = expr.slice(0, -1); break;
+        case 'paren': {
+          const opens = (expr.match(/\(/g)||[]).length;
+          const closes = (expr.match(/\)/g)||[]).length;
+          expr += (opens > closes) ? ')' : '(';
+          break;
+        }
+        case 'pct': expr += '%'; break;
+        case 'div': expr += '÷'; break;
+        case 'mul': expr += '×'; break;
+        case 'sub': expr += '−'; break;
+        case 'add': expr += '+'; break;
+        case 'dot': expr += '.'; break;
+        case 'pi': expr += 'π'; break;
+        case 'pow': expr += '^'; break;
+        case 'fact': expr += '!'; break;
+        case 'sqrt': expr += 'sqrt('; break;
+        case 'sin': expr += 'sin('; break;
+        case 'cos': expr += 'cos('; break;
+        case 'tan': expr += 'tan('; break;
+        case 'ln': expr += 'ln('; break;
+        case 'log': expr += 'log('; break;
+        case 'equals': {
+          try {
+            let pre = needsFactorialWrap(expr);
+            let evalStr = toEvalString(pre);
+            // close any function-call parens opened implicitly (sin/cos/etc add one '(' each which is already counted)
+            const opens = (evalStr.match(/\(/g)||[]).length;
+            const closes = (evalStr.match(/\)/g)||[]).length;
+            evalStr += ')'.repeat(Math.max(0, opens - closes));
+            // eslint-disable-next-line no-new-func
+            const result = Function('factorial', 'return (' + evalStr + ')')(factorial);
+            if (typeof result !== 'number' || !isFinite(result)) throw new Error('bad');
+            const rounded = Math.round(result * 1e10) / 1e10;
+            exprEl.textContent = expr;
+            expr = String(rounded);
+            justEvaluated = true;
+          } catch (e) {
+            display.textContent = 'Error';
+            expr = '';
+            setTimeout(render, 900);
+            return;
+          }
+          break;
+        }
+        default:
+          expr += act;
+      }
+      render();
+    });
+  });
+
+  // keyboard support
+  window.addEventListener('keydown', (e) => {
+    const map = {
+      'Enter':'equals','=':'equals','Backspace':'back','Escape':'clear',
+      '+':'add','-':'sub','*':'mul','/':'div','.':'dot','(':'paren',')':'paren'
+    };
+    if (map[e.key]) {
+      document.querySelector(`button[data-act="${map[e.key]}"]`)?.click();
+      e.preventDefault();
+    } else if (/^[0-9]$/.test(e.key)) {
+      document.querySelector(`button[data-act="${e.key}"]`)?.click();
+    }
+  });
+
+  render();
+</script>
+
+</body>
+</html>
